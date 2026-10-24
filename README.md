@@ -1,4 +1,4 @@
-# DeepCool AK500S Digital — Lightweight Driver (C# / .NET 8)
+# Driver DeepCool Digital — Lightweight Driver (C# / .NET 8)
 
 > [!NOTE]
 > **Aviso Legal (Disclaimer):** Este é um projeto independente, comunitário e **não-oficial**, desenvolvido para fins de interoperabilidade de hardware. Este projeto não possui nenhuma afiliação, endosso ou vínculo com a DeepCool. Todos os nomes de produtos e marcas registradas pertencem aos seus respectivos proprietários.
