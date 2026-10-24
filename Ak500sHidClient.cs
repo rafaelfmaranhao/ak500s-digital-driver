@@ -1,0 +1,104 @@
+using HidSharp;
+
+namespace DeepCoolAk500sDriver;
+
+/// <summary>
+/// Gerencia a conexão USB HID direta com o DeepCool AK500S Digital (VID 0x3633, PID 0x0004),
+/// com reconexão automática e zero alocação desnecessária.
+/// </summary>
+public sealed class Ak500sHidClient : IDisposable
+{
+    private HidDevice? _device;
+    private HidStream? _stream;
+    private int _maxOutputReportLen = 64;
+
+    public bool IsConnected => _stream != null;
+    public string DeviceName => _device != null ? "AK500S-DIGITAL (0x3633:0x0004)" : "Desconectado";
+
+    public bool EnsureConnected()
+    {
+        if (_stream != null)
+        {
+            return true;
+        }
+
+        try
+        {
+            var devices = DeviceList.Local.GetHidDevices(Ak500sProtocol.VendorId, Ak500sProtocol.ProductId);
+            foreach (var dev in devices)
+            {
+                int outLen = dev.GetMaxOutputReportLength();
+                if (outLen <= 0)
+                {
+                    continue;
+                }
+
+                if (dev.TryOpen(out HidStream? stream) && stream != null)
+                {
+                    _device = dev;
+                    _stream = stream;
+                    _maxOutputReportLen = outLen;
+                    return true;
+                }
+            }
+        }
+        catch
+        {
+            Disconnect();
+        }
+
+        return false;
+    }
+
+    public bool WritePacket(ReadOnlySpan<byte> payload)
+    {
+        if (!EnsureConnected() || _stream == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            // No Windows (hid.dll / hidapi), o buffer enviado a WriteFile deve ter o tamanho
+            // de OutputReportByteLength do descritor HID, preenchido com zeros à direita.
+            int bufferLength = Math.Max(_maxOutputReportLen, payload.Length);
+            byte[] reportBuffer = new byte[bufferLength];
+            payload.CopyTo(reportBuffer);
+
+            _stream.Write(reportBuffer, 0, reportBuffer.Length);
+            return true;
+        }
+        catch
+        {
+            Disconnect();
+            return false;
+        }
+    }
+
+    public bool TurnOffDisplay()
+    {
+        return WritePacket(Ak500sProtocol.BuildDisplayOffPacket());
+    }
+
+    public void Disconnect()
+    {
+        try
+        {
+            _stream?.Dispose();
+        }
+        catch
+        {
+            // Ignora erros ao fechar stream
+        }
+        finally
+        {
+            _stream = null;
+            _device = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        Disconnect();
+    }
+}

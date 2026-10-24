@@ -1,0 +1,27 @@
+# Ignorar instalador oficial e arquivos extraídos da DeepCool (proprietários)
+DeepCool-*-setup.exe
+DeepCool-*-setup/
+*.7z
+*.asar
+*.jsc
+
+# Pastas de compilação e publicação do .NET
+[Bb]in/
+[Oo]bj/
+[Dd]ist/
+[Pp]ublish/
+[Oo]ut/
+
+# Arquivos temporários e logs de diagnóstico
+diagnostic.log
+*.log
+**/config.json
+
+# Arquivos de IDE (Visual Studio / VS Code / Rider)
+.vs/
+.vscode/
+.idea/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
