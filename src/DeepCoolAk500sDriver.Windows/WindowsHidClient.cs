@@ -1,19 +1,21 @@
+using DeepCoolAk500sDriver.Core;
 using HidSharp;
 
-namespace DeepCoolAk500sDriver;
+namespace DeepCoolAk500sDriver.Windows;
 
 /// <summary>
-/// Gerencia a conexão USB HID direta com o DeepCool AK500S Digital (VID 0x3633, PID 0x0004),
-/// com reconexão automática e zero alocação desnecessária.
+/// Gerencia a conexão USB HID direta com o DeepCool AK500S Digital (VID 0x3633, PID 0x0004)
+/// via HidSharp no Windows, com reconexão automática.
 /// </summary>
-public sealed class Ak500sHidClient : IDisposable
+public sealed class WindowsHidClient : IAk500sHidClient
 {
     private HidDevice? _device;
     private HidStream? _stream;
-    private int _maxOutputReportLen = 64;
+    private int _maxOutputReportLen = Ak500sProtocol.OutputReportLength;
 
     public bool IsConnected => _stream != null;
     public string DeviceName => _device != null ? "AK500S-DIGITAL (0x3633:0x0004)" : "Desconectado";
+    public string? LastError { get; private set; }
 
     public bool EnsureConnected()
     {
@@ -38,12 +40,16 @@ public sealed class Ak500sHidClient : IDisposable
                     _device = dev;
                     _stream = stream;
                     _maxOutputReportLen = outLen;
+                    LastError = null;
                     return true;
                 }
             }
+
+            LastError = "Dispositivo USB HID 3633:0004 não encontrado ou sem acesso.";
         }
-        catch
+        catch (Exception ex)
         {
+            LastError = ex.Message;
             Disconnect();
         }
 
@@ -66,10 +72,12 @@ public sealed class Ak500sHidClient : IDisposable
             payload.CopyTo(reportBuffer);
 
             _stream.Write(reportBuffer, 0, reportBuffer.Length);
+            LastError = null;
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            LastError = ex.Message;
             Disconnect();
             return false;
         }

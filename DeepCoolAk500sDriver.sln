@@ -5,7 +5,11 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{72982196-6A45-47B3-A147-485B1D38143A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeepCoolAk500sDriver", "src\DeepCoolAk500sDriver\DeepCoolAk500sDriver.csproj", "{A43D5F17-6A7A-4647-85A7-792D2337EC4A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeepCoolAk500sDriver.Core", "src\DeepCoolAk500sDriver.Core\DeepCoolAk500sDriver.Core.csproj", "{B1D6C5A2-3A8E-4A9E-9F1A-111111111101}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeepCoolAk500sDriver.Windows", "src\DeepCoolAk500sDriver.Windows\DeepCoolAk500sDriver.Windows.csproj", "{A43D5F17-6A7A-4647-85A7-792D2337EC4A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeepCoolAk500sDriver.Linux", "src\DeepCoolAk500sDriver.Linux\DeepCoolAk500sDriver.Linux.csproj", "{C2E7D6B3-4B9F-4BAF-AF2B-222222222202}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -16,12 +20,22 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B1D6C5A2-3A8E-4A9E-9F1A-111111111101}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1D6C5A2-3A8E-4A9E-9F1A-111111111101}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1D6C5A2-3A8E-4A9E-9F1A-111111111101}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1D6C5A2-3A8E-4A9E-9F1A-111111111101}.Release|Any CPU.Build.0 = Release|Any CPU
 		{A43D5F17-6A7A-4647-85A7-792D2337EC4A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{A43D5F17-6A7A-4647-85A7-792D2337EC4A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A43D5F17-6A7A-4647-85A7-792D2337EC4A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A43D5F17-6A7A-4647-85A7-792D2337EC4A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C2E7D6B3-4B9F-4BAF-AF2B-222222222202}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C2E7D6B3-4B9F-4BAF-AF2B-222222222202}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C2E7D6B3-4B9F-4BAF-AF2B-222222222202}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C2E7D6B3-4B9F-4BAF-AF2B-222222222202}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{B1D6C5A2-3A8E-4A9E-9F1A-111111111101} = {72982196-6A45-47B3-A147-485B1D38143A}
 		{A43D5F17-6A7A-4647-85A7-792D2337EC4A} = {72982196-6A45-47B3-A147-485B1D38143A}
+		{C2E7D6B3-4B9F-4BAF-AF2B-222222222202} = {72982196-6A45-47B3-A147-485B1D38143A}
 	EndGlobalSection
 EndGlobal

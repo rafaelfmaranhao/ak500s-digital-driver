@@ -1,15 +1,16 @@
 using System.Management;
 using System.Runtime.InteropServices;
+using DeepCoolAk500sDriver.Core;
 using LibreHardwareMonitor.Hardware;
 
-namespace DeepCoolAk500sDriver;
+namespace DeepCoolAk500sDriver.Windows;
 
 /// <summary>
-/// Leitor ultraleve de temperatura e uso da CPU.
+/// Leitor ultraleve de temperatura e uso da CPU no Windows.
 /// - Uso da CPU (%): via chamada nativa Win32 GetSystemTimes (zero sobrecarga, instantâneo).
 /// - Temperatura da CPU (°C): via LibreHardwareMonitor (apenas CPU habilitada) com fallback para WMI.
 /// </summary>
-public sealed class CpuSensorReader : IDisposable
+public sealed class WindowsCpuSensorReader : ICpuSensorReader
 {
     [StructLayout(LayoutKind.Sequential)]
     private struct FILETIME
@@ -34,7 +35,7 @@ public sealed class CpuSensorReader : IDisposable
 
     public string TempSensorName { get; private set; } = "Inicializando...";
 
-    public CpuSensorReader()
+    public WindowsCpuSensorReader()
     {
         // Inicializa contadores de tempo da CPU
         if (GetSystemTimes(out var idle, out var kernel, out var user))

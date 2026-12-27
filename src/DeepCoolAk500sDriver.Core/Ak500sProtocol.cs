@@ -1,4 +1,4 @@
-namespace DeepCoolAk500sDriver;
+namespace DeepCoolAk500sDriver.Core;
 
 /// <summary>
 /// Implementa o protocolo USB HID do DeepCool AK500S Digital (VID: 0x3633, PID: 0x0004)
@@ -8,6 +8,7 @@ public static class Ak500sProtocol
 {
     public const int VendorId = 0x3633;  // 13875 (DeepCool)
     public const int ProductId = 0x0004; // 4 (AK500S-DIGITAL)
+    public const int OutputReportLength = 64; // Report ID (1 byte) + 63 bytes de payload
 
     public const byte ReportId = 0x10;           // 16
     public const byte ModeTempCelsius = 0x13;    // 19 ('C')

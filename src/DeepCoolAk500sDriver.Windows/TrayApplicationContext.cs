@@ -2,9 +2,10 @@ using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
+using DeepCoolAk500sDriver.Core;
 using Microsoft.Win32;
 
-namespace DeepCoolAk500sDriver;
+namespace DeepCoolAk500sDriver.Windows;
 
 /// <summary>
 /// Contexto de aplicação sem janela (System Tray) que consome o mínimo de RAM/CPU,
@@ -15,12 +16,12 @@ public sealed class TrayApplicationContext : ApplicationContext
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern bool DestroyIcon(IntPtr handle);
 
-    private const string StartupRegistryKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string StartupAppName = "DeepCoolAk500sDriver";
 
     private AppConfig _config;
-    private readonly Ak500sHidClient _hidClient;
-    private readonly CpuSensorReader _sensorReader;
+    private readonly IAk500sHidClient _hidClient;
+    private readonly ICpuSensorReader _sensorReader;
+    private readonly DisplayController _controller;
     private readonly System.Windows.Forms.Timer _updateTimer;
     private readonly NotifyIcon _notifyIcon;
     private FileSystemWatcher? _configWatcher;
@@ -35,7 +36,6 @@ public sealed class TrayApplicationContext : ApplicationContext
     private ToolStripMenuItem _alertEnableItem = null!;
     private ToolStripMenuItem _startupItem = null!;
 
-    private int _dynamicCounter;
     private int _lastDrawnIconValue = -999;
     private bool _lastDrawnConnected;
     private Icon? _currentDynamicIcon;
@@ -43,8 +43,9 @@ public sealed class TrayApplicationContext : ApplicationContext
     public TrayApplicationContext()
     {
         _config = AppConfig.Load();
-        _hidClient = new Ak500sHidClient();
-        _sensorReader = new CpuSensorReader();
+        _hidClient = new WindowsHidClient();
+        _sensorReader = new WindowsCpuSensorReader();
+        _controller = new DisplayController(_sensorReader, _hidClient);
 
         _notifyIcon = new NotifyIcon
         {
@@ -105,7 +106,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         {
             _config.DisplayEnabled = true;
             _config.Mode = DisplayMode.Dynamic;
-            _dynamicCounter = 0;
+            _controller.ResetDynamicCounter();
             SaveAndRefresh();
         });
 
@@ -214,6 +215,7 @@ public sealed class TrayApplicationContext : ApplicationContext
             string file = Path.GetFileName(AppConfig.ConfigFilePath);
             if (!string.IsNullOrEmpty(dir))
             {
+                Directory.CreateDirectory(dir);
                 _configWatcher = new FileSystemWatcher(dir, file)
                 {
                     NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size,
@@ -227,6 +229,11 @@ public sealed class TrayApplicationContext : ApplicationContext
                         var reloaded = AppConfig.Load();
                         _notifyIcon.ContextMenuStrip?.BeginInvoke(() =>
                         {
+                            if (_config.Mode != reloaded.Mode)
+                            {
+                                _controller.ResetDynamicCounter();
+                            }
+
                             _config = reloaded;
                             _updateTimer.Interval = _config.UpdateIntervalMs;
                             SyncMenuCheckStates();
@@ -251,46 +258,12 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     private void TickUpdate()
     {
-        var (cpuTempC, cpuUsage) = _sensorReader.ReadMetrics();
+        var result = _controller.Tick(_config);
 
-        bool connected;
-        if (!_config.DisplayEnabled)
-        {
-            connected = _hidClient.EnsureConnected();
-        }
-        else
-        {
-            bool showUsageDigits = false;
-            if (_config.Mode == DisplayMode.Usage)
-            {
-                showUsageDigits = true;
-            }
-            else if (_config.Mode == DisplayMode.Dynamic)
-            {
-                // Segue a lógica de Ak500sUsbService: alterna entre Temperatura e Uso a cada DynamicSwitchTicks
-                showUsageDigits = _dynamicCounter >= _config.DynamicSwitchTicks;
-                _dynamicCounter++;
-                if (_dynamicCounter >= _config.DynamicSwitchTicks * 2)
-                {
-                    _dynamicCounter = 0;
-                }
-            }
+        int roundedTemp = (int)Math.Round(result.CpuTempCelsius);
+        int roundedUsage = (int)Math.Round(result.CpuUsagePercent);
 
-            byte[] packet = Ak500sProtocol.BuildSensorPacket(
-                cpuTempC,
-                cpuUsage,
-                showUsageDigits,
-                _config.Unit,
-                _config.OverheatAlertEnabled,
-                _config.OverheatThresholdCelsius);
-
-            connected = _hidClient.WritePacket(packet);
-        }
-
-        int roundedTemp = (int)Math.Round(cpuTempC);
-        int roundedUsage = (int)Math.Round(cpuUsage);
-
-        string statusConn = connected ? "Conectado" : "Desconectado";
+        string statusConn = result.IsConnected ? "Conectado" : "Desconectado";
         string statusText = $"CPU: {roundedTemp} °C  |  Uso: {roundedUsage}%  |  AK500S: {statusConn}";
         _statusItem.Text = statusText;
         _sensorInfoItem.Text = $"Sensor: {_sensorReader.TempSensorName}";
@@ -299,7 +272,7 @@ public sealed class TrayApplicationContext : ApplicationContext
         string tooltip = $"AK500S ({statusConn})\nCPU: {roundedTemp}°C | Uso: {roundedUsage}%";
         _notifyIcon.Text = tooltip.Length > 63 ? tooltip[..63] : tooltip;
 
-        UpdateTrayIcon(roundedTemp, connected);
+        UpdateTrayIcon(roundedTemp, result.IsConnected);
     }
 
     private void UpdateTrayIcon(int tempC, bool connected)
